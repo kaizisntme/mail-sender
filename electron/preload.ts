@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld("api", {
     ipcRenderer.invoke("smtp:verify", host, port, user, pass),
   loadConfig: () => ipcRenderer.invoke("config:load"),
   saveConfig: (config: Config) => ipcRenderer.invoke("config:save", config),
+  chooseFile: () => ipcRenderer.invoke("file:choose"),
 });
 
 contextBridge.exposeInMainWorld("electron", {

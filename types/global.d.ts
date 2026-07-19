@@ -6,7 +6,14 @@ interface Window {
     verifySMTP(_host, _port, _user, _pass): Promise<boolean>;
     loadConfig(): Promise<Config>;
     saveConfig(_config: Config): Promise<void>;
+    chooseFile(): Promise<CSVData | null>;
   };
+}
+
+interface CSVData {
+  filename: string;
+  headers: string[];
+  rows: string[][];
 }
 
 interface Config {
