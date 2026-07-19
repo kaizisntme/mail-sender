@@ -1,0 +1,35 @@
+{
+  "style": "default",
+  "path": "components/modern-ui",
+  "theme": "default",
+  "typescript": true,
+  "tailwind": true,
+  "framework": "next",
+  "components": [
+    {
+      "name": "form",
+      "version": "latest",
+      "installedAt": "2026-07-19T03:18:34.442Z"
+    },
+    {
+      "name": "input",
+      "version": "latest",
+      "installedAt": "2026-07-19T03:18:38.351Z"
+    },
+    {
+      "name": "button",
+      "version": "latest",
+      "installedAt": "2026-07-19T03:18:42.066Z"
+    },
+    {
+      "name": "label",
+      "version": "latest",
+      "installedAt": "2026-07-19T03:24:57.666Z"
+    }
+  ],
+  "aliases": {
+    "cn": "@/lib/utils",
+    "hook": "@/hooks"
+  },
+  "tailwindVersion": "v4"
+}
