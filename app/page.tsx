@@ -24,7 +24,7 @@ export default function Home() {
         <div className="w-px bg-border mx-6"></div>
         <div className="flex flex-col gap-4">
           <FileSelector filename={data?.filename} rows={data?.rows.length ?? 0} cols={data?.headers.length ?? 0} onBrowse={chooseFile} />
-          <Editor />
+          <Editor data={data} />
         </div>
       </div>
       <div className="flex-1"></div>

@@ -25,6 +25,16 @@
       "name": "label",
       "version": "latest",
       "installedAt": "2026-07-19T03:24:57.666Z"
+    },
+    {
+      "name": "tabs",
+      "version": "latest",
+      "installedAt": "2026-07-19T10:29:36.036Z"
+    },
+    {
+      "name": "table",
+      "version": "latest",
+      "installedAt": "2026-07-19T10:51:02.141Z"
     }
   ],
   "aliases": {
