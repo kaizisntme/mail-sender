@@ -35,6 +35,11 @@
       "name": "table",
       "version": "latest",
       "installedAt": "2026-07-19T10:51:02.141Z"
+    },
+    {
+      "name": "badge",
+      "version": "latest",
+      "installedAt": "2026-07-20T15:29:55.566Z"
     }
   ],
   "aliases": {

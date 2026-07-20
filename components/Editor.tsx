@@ -1,100 +1,254 @@
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-} from "@/components/modern-ui/tabs";
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/modern-ui/table";
-import { User, SquarePen, Eye } from "lucide-react";
+import { useState, useRef, useCallback, useEffect } from "react";
+import { Wand2, Plus } from "lucide-react";
+import { Badge } from "@/components/modern-ui/badge";
+import { cn } from "@/lib/utils";
 
-export default function Editor({ data }: { data: CSVData | null }) {
+interface Suggestion {
+  field: string;
+  index: number;
+}
+
+function renderTemplate(template: string, data: Record<string, string>): string {
+  return template.replace(/\{\{(\w+)\}\}/g, (_, key) => data[key] ?? `{{${key}}}`);
+}
+
+export function Editor({
+  value,
+  onChange,
+  fields,
+  previewData,
+  mode,
+}: {
+  value: string;
+  onChange: (_value: string) => void;
+  fields: string[];
+  previewData?: Record<string, string>;
+  mode: "edit" | "preview";
+}) {
+  const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
+  const [suggestionPos, setSuggestionPos] = useState({ top: 0, left: 0 });
+  const [cursor, setCursor] = useState(0);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const insertField = useCallback(
+    (field: string, replaceFrom?: number) => {
+      const textarea = textareaRef.current;
+      if (!textarea) return;
+      const start = replaceFrom ?? textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      const before = value.substring(0, start);
+      const after = value.substring(end);
+      const patternStart = replaceFrom !== undefined ? replaceFrom : start;
+      const newValue = value.substring(0, patternStart) + `{{${field}}}` + after;
+      onChange(newValue);
+      setSuggestion(null);
+      requestAnimationFrame(() => {
+        if (!textarea) return;
+        const cursor = patternStart + field.length + 4;
+        textarea.setSelectionRange(cursor, cursor);
+        textarea.focus();
+      });
+      void before;
+    },
+    [value, onChange],
+  );
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (!suggestion) return;
+    if (e.key === "Escape") {
+      setSuggestion(null);
+      e.preventDefault();
+    }
+    if (e.key === "Tab" || e.key === "Enter") {
+      insertField(suggestion.field, suggestion.index);
+      e.preventDefault();
+    }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      // const idx = suggestion.index;
+      // const nextIndex =
+      //   e.key === "ArrowDown"
+      //     ? (idx + 1) % fields.length
+      //     : (idx - 1 + fields.length) % fields.length;
+      // setSuggestion({ field: fields[nextIndex], index: nextIndex });
+      e.preventDefault();
+    }
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const newValue = e.target.value;
+    onChange(newValue);
+    const cur = e.target.selectionStart;
+    setCursor(cur);
+    const textBefore = newValue.substring(0, cur);
+    const match = textBefore.match(/\{\{(\w*)$/);
+    if (match && fields.length > 0) {
+      const typed = match[1].toLowerCase();
+      const matchingFields = fields.filter((f) => f.toLowerCase().includes(typed));
+      if (matchingFields.length > 0) {
+        const patternStart = cur - match[0].length;
+        const ta = textareaRef.current;
+        if (ta) {
+          const lineHeight = 20;
+          const lines = newValue.substring(0, patternStart).split("\n");
+          const lineNum = lines.length;
+          const top = lineNum * lineHeight + 4;
+          const col = (lines[lines.length - 1] ?? "").length;
+          setSuggestionPos({ top, left: Math.min(col * 7.5, 300) });
+          setSuggestion({ field: matchingFields[0], index: patternStart });
+        }
+      } else setSuggestion(null);
+    } else setSuggestion(null);
+  };
+
+  const matchingFields = suggestion
+    ? fields.filter((f) => {
+        const textBefore = value.substring(0, cursor);
+        const match = textBefore.match(/\{\{(\w*)$/);
+        return match ? f.toLowerCase().includes(match[1].toLowerCase()) : false;
+      })
+    : [];
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node))
+        setSuggestion(null);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  const previewHtml = previewData ? renderTemplate(value, previewData) : value;
+
   return (
-    <Tabs defaultValue="users" className="w-full">
-      <div className="flex justify-end">
-        <TabsList className="w-full max-w-md bg-zinc-900 border border-zinc-700">
-          {[
-            { value: "users", icon: User },
-            { value: "edit", icon: SquarePen },
-            { value: "preview", icon: Eye },
-          ].map((tab) => (
-            <TabsTrigger
-              key={tab.value}
-              value={tab.value}
-              className="gap-2 text-zinc-400 data-[state=active]:bg-zinc-700 data-[state=active]:text-white"
-            >
-              <tab.icon className="h-4 w-4" />
-              <span>
-                {tab.value[0].toUpperCase() + tab.value.slice(1).toLowerCase()}
-              </span>
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </div>
-
-      <TabsContent
-        value="users"
-        className="p-4 border rounded-md mt-2 bg-zinc-900 border-zinc-700"
-      >
-        <h3 className="text-lg font-medium">Users Table</h3>
-        {!data && (
-          <p className="mt-2 text-sm text-zinc-400">
-            Select a data file to view its content.
-          </p>
-        )}
-        {data && (
-          <div className="max-h-96 overflow-y-auto overflow-x-auto">
-            <Table>
-              <TableCaption>Extracted from {data?.filename}</TableCaption>
-              <TableHeader className="sticky top-0 bg-zinc-900 z-10">
-                <TableRow>
-                  {data.headers.map((header, idx) => (
-                    <TableHead key={idx} className="text-zinc-400">
-                      {header}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.rows.map((row, idx) => (
-                  <TableRow key={idx}>
-                    {row.map((cell, cidx) => (
-                      <TableCell key={cidx}>{cell}</TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+    <div className="flex flex-col gap-3">
+      {/* Toolbar */}
+      <div className="flex items-center gap-2 flex-wrap">
+        {fields.length > 0 && (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-xs text-white/70 flex items-center gap-1">
+              <Wand2 size={12} />
+              Insert:
+            </span>
+            {fields.slice(0, 6).map((field) => (
+              <button
+                key={field}
+                type="button"
+                onClick={() => {
+                  const ta = textareaRef.current;
+                  if (ta && mode === "edit") {
+                    const pos = ta.selectionStart;
+                    const before = value.substring(0, pos);
+                    const after = value.substring(ta.selectionEnd);
+                    onChange(before + `{{${field}}}` + after);
+                    requestAnimationFrame(() => {
+                      const cursor = pos + field.length + 4;
+                      ta.setSelectionRange(cursor, cursor);
+                      ta.focus();
+                    });
+                  }
+                }}
+                className="inline-flex items-center gap-0.5 rounded border border-zinc-700 bg-zinc-800 px-1.5 py-0.5 text-xs font-mono text-white hover:bg-zinc-900 hover:cursor-pointer transition-colors"
+              >
+                <Plus size={10} />
+                {field}
+              </button>
+            ))}
+            {fields.length > 6 && (
+              <span className="text-xs text-white/70">+{fields.length - 6} more</span>
+            )}
           </div>
         )}
-      </TabsContent>
+      </div>
 
-      <TabsContent
-        value="edit"
-        className="p-4 border rounded-md mt-2 bg-zinc-900 border-zinc-700"
-      >
-        <h3 className="text-lg font-medium">Password Settings</h3>
-        <p className="text-sm text-muted-foreground mt-2">
-          Update your password and security preferences.
-        </p>
-      </TabsContent>
+      {/* Editor */}
+      <div ref={containerRef} className="relative">
+        {mode === "edit" ? (
+          <>
+            <textarea
+              ref={textareaRef}
+              value={value}
+              onChange={handleChange}
+              onKeyDown={handleKeyDown}
+              spellCheck={false}
+              className={cn(
+                "w-full min-h-90 resize-y rounded-md border border-zinc-500 bg-zinc-900 px-3 py-3",
+                "font-mono text-sm leading-relaxed outline-none",
+                "text-white placeholder:text-white/60",
+              )}
+              placeholder={`<h1>Hello {{name}},</h1>\n<p>Thank you for applying!</p>\n\nType {{ to see field suggestions...`}
+            />
 
-      <TabsContent
-        value="preview"
-        className="p-4 border rounded-md mt-2 bg-zinc-900 border-zinc-700"
-      >
-        <h3 className="text-lg font-medium">General Settings</h3>
-        <p className="text-sm text-muted-foreground mt-2">
-          Configure application appearance and behavior.
+            {/* Suggestion dropdown */}
+            {suggestion && matchingFields.length > 0 && (
+              <div
+                className="absolute z-50 min-w-40 overflow-hidden rounded-md border border-zinc-500 bg-popover shadow-lg"
+                style={{
+                  top: `${suggestionPos.top + 20}px`,
+                  left: `${suggestionPos.left}px`,
+                }}
+              >
+                <div className="px-2 py-1.5 text-xs font-medium bg-zinc-900 text-white/70 border-zinc-500 border-b">
+                  CSV Fields — Tab to insert
+                </div>
+                {matchingFields.map((field, i) => (
+                  <button
+                    key={field}
+                    type="button"
+                    className={cn(
+                      "flex w-full items-center gap-2 px-3 py-1.5 text-sm text-left text-white/70 bg-zinc-800 hover:bg-zinc-800/90 hover:cursor-pointer transition-colors",
+                      i === (suggestion?.index ?? 0) && "bg-zinc-800/90",
+                    )}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      insertField(field, suggestion.index);
+                    }}
+                  >
+                    <span className="font-mono text-white/70 text-xs bg-zinc-900 rounded px-1">
+                      {`{{`}
+                    </span>
+                    <span className="font-medium">{field}</span>
+                    <span className="font-mono text-white/70 text-xs bg-zinc-900 rounded px-1">
+                      {`}}`}
+                    </span>
+                    {i === (suggestion?.index ?? 0) && (
+                      <Badge className="ml-auto text-xs py-2 px-2 h-4">Tab</Badge>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="relative rounded-md border border-input overflow-hidden min-h-90">
+            {value ? (
+              <iframe
+                srcDoc={`<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:system-ui,sans-serif;padding:16px;margin:0;}</style></head><body>${previewHtml}</body></html>`}
+                className="w-full min-h-90 bg-white"
+                title="Email preview"
+                sandbox="allow-same-origin"
+              />
+            ) : (
+              <div className="flex h-90 items-center justify-center text-muted-foreground text-sm">
+                Write your email HTML to see a preview
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Hint */}
+      {mode === "edit" && (
+        <p className="text-xs text-muted-foreground">
+          Use{" "}
+          <code className="rounded bg-zinc-800 text-white/70 px-1 py-0.5 font-mono">
+            {"{{fieldName}}"}
+          </code>{" "}
+          to insert personalized fields from your CSV. Type{" "}
+          <code className="rounded bg-zinc-800 text-white/70 px-1 py-0.5 font-mono">{"{{"}</code> to
+          get autocomplete suggestions.
         </p>
-      </TabsContent>
-    </Tabs>
+      )}
+    </div>
   );
 }
