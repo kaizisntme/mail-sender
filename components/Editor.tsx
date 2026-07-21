@@ -12,7 +12,7 @@ function renderTemplate(template: string, data: Record<string, string>): string 
   return template.replace(/\{\{(\w+)\}\}/g, (_, key) => data[key] ?? `{{${key}}}`);
 }
 
-export function Editor({
+export default function Editor({
   value,
   onChange,
   fields,
@@ -220,7 +220,7 @@ export function Editor({
             )}
           </>
         ) : (
-          <div className="relative rounded-md border border-input overflow-hidden min-h-90">
+          <div className="relative rounded-md border border-zinc-500 overflow-hidden min-h-90">
             {value ? (
               <iframe
                 srcDoc={`<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:system-ui,sans-serif;padding:16px;margin:0;}</style></head><body>${previewHtml}</body></html>`}

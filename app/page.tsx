@@ -18,12 +18,17 @@ export default function Home() {
   return (
     <div className="min-h-screen flex flex-col bg-zinc-950 text-white">
       <div className="m-auto p-5 grid grid-cols-[1.5fr_auto_3fr] h-full">
-        <div>
+        <div className="flex flex-col gap-4">
           <SMTPConfig />
+          <FileSelector
+            filename={data?.filename}
+            rows={data?.rows.length ?? 0}
+            cols={data?.headers.length ?? 0}
+            onBrowse={chooseFile}
+          />
         </div>
         <div className="w-px bg-border mx-6"></div>
         <div className="flex flex-col gap-4">
-          <FileSelector filename={data?.filename} rows={data?.rows.length ?? 0} cols={data?.headers.length ?? 0} onBrowse={chooseFile} />
           <Workspace data={data} />
         </div>
       </div>

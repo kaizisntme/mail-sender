@@ -11,9 +11,8 @@ import {
   TableRow,
 } from "./modern-ui/table";
 import { User, SquarePen, Eye } from "lucide-react";
-import { Editor } from "./Editor";
+import Editor from "./Editor";
 import { useState } from "react";
-// import Editor from "./Editor";
 
 export default function Workspace({ data }: { data: CSVData | null }) {
   const [html, setHTML] = useState("");
