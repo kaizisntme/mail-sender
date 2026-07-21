@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 interface Suggestion {
   field: string;
   index: number;
+  replaceFrom: number;
 }
 
 function renderTemplate(template: string, data: Record<string, string>): string {
@@ -61,16 +62,16 @@ export default function Editor({
       e.preventDefault();
     }
     if (e.key === "Tab" || e.key === "Enter") {
-      insertField(suggestion.field, suggestion.index);
+      insertField(suggestion.field, suggestion.replaceFrom);
       e.preventDefault();
     }
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      // const idx = suggestion.index;
-      // const nextIndex =
-      //   e.key === "ArrowDown"
-      //     ? (idx + 1) % fields.length
-      //     : (idx - 1 + fields.length) % fields.length;
-      // setSuggestion({ field: fields[nextIndex], index: nextIndex });
+      const idx = suggestion.index;
+      const nextIndex =
+        e.key === "ArrowDown"
+          ? (idx + 1) % fields.length
+          : (idx - 1 + fields.length) % fields.length;
+      setSuggestion({ field: fields[nextIndex], index: nextIndex, replaceFrom: suggestion.replaceFrom });
       e.preventDefault();
     }
   };
@@ -95,7 +96,7 @@ export default function Editor({
           const top = lineNum * lineHeight + 4;
           const col = (lines[lines.length - 1] ?? "").length;
           setSuggestionPos({ top, left: Math.min(col * 7.5, 300) });
-          setSuggestion({ field: matchingFields[0], index: patternStart });
+          setSuggestion({ field: matchingFields[0], index: 0, replaceFrom: patternStart });
         }
       } else setSuggestion(null);
     } else setSuggestion(null);
@@ -197,11 +198,11 @@ export default function Editor({
                     type="button"
                     className={cn(
                       "flex w-full items-center gap-2 px-3 py-1.5 text-sm text-left text-white/70 bg-zinc-800 hover:bg-zinc-800/90 hover:cursor-pointer transition-colors",
-                      i === (suggestion?.index ?? 0) && "bg-zinc-800/90",
+                      (suggestion !== null ? i === suggestion.index : i === 0) && "bg-zinc-800/90",
                     )}
                     onMouseDown={(e) => {
                       e.preventDefault();
-                      insertField(field, suggestion.index);
+                      insertField(field, suggestion.replaceFrom);
                     }}
                   >
                     <span className="font-mono text-white/70 text-xs bg-zinc-900 rounded px-1">
@@ -211,7 +212,7 @@ export default function Editor({
                     <span className="font-mono text-white/70 text-xs bg-zinc-900 rounded px-1">
                       {`}}`}
                     </span>
-                    {i === (suggestion?.index ?? 0) && (
+                    {(suggestion !== null ? i === suggestion.index : i === 0) && (
                       <Badge className="ml-auto text-xs py-2 px-2 h-4">Tab</Badge>
                     )}
                   </button>
