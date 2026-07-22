@@ -7,6 +7,8 @@ interface Window {
     loadConfig(): Promise<Config>;
     saveConfig(_config: Config): Promise<void>;
     chooseFile(): Promise<CSVData | null>;
+    sendEmail(_data, _emailData, _config): Promise<{ status: string; message: string }[]>;
+    onEmailLog(callback: ({ log, email }: { log: LogData; email: string }) => void): () => void;
   };
 }
 
@@ -22,4 +24,9 @@ interface Config {
   user: string;
   password: string;
   from: string;
+}
+
+interface LogData {
+  status: "ok" | "bad";
+  message: string;
 }

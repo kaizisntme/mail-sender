@@ -10,11 +10,13 @@ import {
   TableHeader,
   TableRow,
 } from "./modern-ui/table";
-import { User, SquarePen, Eye } from "lucide-react";
+import { User, SquarePen, Eye, Send } from "lucide-react";
 import Editor from "./Editor";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Button } from "./modern-ui/button";
 
 export default function Workspace({ data }: { data: CSVData | null }) {
+  const [subject, setSubject] = useState("");
   const [html, setHTML] = useState("");
   const previewData: Record<string, string> = {};
 
@@ -22,6 +24,19 @@ export default function Workspace({ data }: { data: CSVData | null }) {
     data.rows[0].forEach((value, idx) => {
       previewData[data.headers[idx]] = value;
     });
+
+  function handleLog({ log, email }: { log: LogData; email: string }) {
+    console.log(email, log);
+  }
+
+  async function handleSend() {
+    window.api.sendEmail(data, { subject, html }, await window.api.loadConfig());
+  }
+
+  useEffect(() => {
+    const unsubscribe = window.api.onEmailLog(handleLog);
+    return unsubscribe;
+  }, []);
 
   return (
     <Tabs defaultValue="users" className="w-full">
@@ -31,6 +46,7 @@ export default function Workspace({ data }: { data: CSVData | null }) {
             { value: "users", icon: User },
             { value: "edit", icon: SquarePen },
             { value: "preview", icon: Eye },
+            { value: "send", icon: Send },
           ].map((tab) => (
             <TabsTrigger
               key={tab.value}
@@ -38,23 +54,16 @@ export default function Workspace({ data }: { data: CSVData | null }) {
               className="gap-2 text-zinc-400 data-[state=active]:bg-zinc-700 data-[state=active]:text-white"
             >
               <tab.icon className="h-4 w-4" />
-              <span>
-                {tab.value[0].toUpperCase() + tab.value.slice(1).toLowerCase()}
-              </span>
+              <span>{tab.value[0].toUpperCase() + tab.value.slice(1).toLowerCase()}</span>
             </TabsTrigger>
           ))}
         </TabsList>
       </div>
 
-      <TabsContent
-        value="users"
-        className="p-4 border rounded-md mt-2 bg-zinc-900 border-zinc-700"
-      >
+      <TabsContent value="users" className="p-4 border rounded-md mt-2 bg-zinc-900 border-zinc-700">
         <h3 className="text-lg font-medium">Users Table</h3>
         {!data && (
-          <p className="mt-2 text-sm text-zinc-400">
-            Select a data file to view its content.
-          </p>
+          <p className="mt-2 text-sm text-zinc-400">Select a data file to view its content.</p>
         )}
         {data && (
           <div className="max-h-96 overflow-y-auto overflow-x-auto">
@@ -83,18 +92,15 @@ export default function Workspace({ data }: { data: CSVData | null }) {
         )}
       </TabsContent>
 
-      <TabsContent
-        value="edit"
-        className="p-4 border rounded-md mt-2 bg-zinc-900 border-zinc-700"
-      >
+      <TabsContent value="edit" className="p-4 border rounded-md mt-2 bg-zinc-900 border-zinc-700">
         <h3 className="text-lg font-medium">Edit</h3>
         <Editor
           value={html}
+          subject={subject}
+          onSubjectChange={setSubject}
           onChange={setHTML}
           fields={data?.headers ?? []}
-          previewData={
-            data?.rows && data.rows.length > 0 ? previewData : undefined
-          }
+          previewData={data?.rows && data.rows.length > 0 ? previewData : undefined}
           mode="edit"
         />
       </TabsContent>
@@ -106,13 +112,18 @@ export default function Workspace({ data }: { data: CSVData | null }) {
         <h3 className="text-lg font-medium">Preview</h3>
         <Editor
           value={html}
+          subject={subject}
+          onSubjectChange={setSubject}
           onChange={setHTML}
           fields={data?.headers ?? []}
-          previewData={
-            data?.rows && data.rows.length > 0 ? previewData : undefined
-          }
+          previewData={data?.rows && data.rows.length > 0 ? previewData : undefined}
           mode="preview"
         />
+      </TabsContent>
+
+      <TabsContent value="send" className="p-4 border rounded-md mt-2 bg-zinc-900 border-zinc-700">
+        <h3 className="text-lg font-medium">Send Emails</h3>
+        <Button onClick={handleSend}>Send</Button>
       </TabsContent>
     </Tabs>
   );

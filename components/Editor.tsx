@@ -15,12 +15,16 @@ function renderTemplate(template: string, data: Record<string, string>): string 
 
 export default function Editor({
   value,
+  subject,
+  onSubjectChange,
   onChange,
   fields,
   previewData,
   mode,
 }: {
   value: string;
+  subject: string;
+  onSubjectChange: (_value: string) => void;
   onChange: (_value: string) => void;
   fields: string[];
   previewData?: Record<string, string>;
@@ -29,6 +33,7 @@ export default function Editor({
   const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
   const [suggestionPos, setSuggestionPos] = useState({ top: 0, left: 0 });
   const [cursor, setCursor] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -71,7 +76,11 @@ export default function Editor({
         e.key === "ArrowDown"
           ? (idx + 1) % fields.length
           : (idx - 1 + fields.length) % fields.length;
-      setSuggestion({ field: fields[nextIndex], index: nextIndex, replaceFrom: suggestion.replaceFrom });
+      setSuggestion({
+        field: fields[nextIndex],
+        index: nextIndex,
+        replaceFrom: suggestion.replaceFrom,
+      });
       e.preventDefault();
     }
   };
@@ -100,6 +109,10 @@ export default function Editor({
         }
       } else setSuggestion(null);
     } else setSuggestion(null);
+  };
+
+  const handleSubjectChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    onSubjectChange(e.target.value);
   };
 
   const matchingFields = suggestion
@@ -165,27 +178,40 @@ export default function Editor({
       {/* Editor */}
       <div ref={containerRef} className="relative">
         {mode === "edit" ? (
-          <>
-            <textarea
-              ref={textareaRef}
-              value={value}
-              onChange={handleChange}
-              onKeyDown={handleKeyDown}
-              spellCheck={false}
-              className={cn(
-                "w-full min-h-90 resize-y rounded-md border border-zinc-500 bg-zinc-900 px-3 py-3",
-                "font-mono text-sm leading-relaxed outline-none",
-                "text-white placeholder:text-white/60",
-              )}
-              placeholder={`<h1>Hello {{name}},</h1>\n<p>Thank you for applying!</p>\n\nType {{ to see field suggestions...`}
-            />
+          <div>
+            <div className="flex flex-col gap-4">
+              <input
+                ref={inputRef}
+                value={subject}
+                onChange={handleSubjectChange}
+                className={cn(
+                  "w-full resize-y rounded-md border border-zinc-500 bg-zinc-900 px-3 py-3",
+                  "font-mono text-sm leading-relaxed outline-none",
+                  "text-white placeholder:text-white/60",
+                )}
+                placeholder={`Subject line...`}
+              />
+              <textarea
+                ref={textareaRef}
+                value={value}
+                onChange={handleChange}
+                onKeyDown={handleKeyDown}
+                spellCheck={false}
+                className={cn(
+                  "w-full min-h-90 resize-y rounded-md border border-zinc-500 bg-zinc-900 px-3 py-3",
+                  "font-mono text-sm leading-relaxed outline-none",
+                  "text-white placeholder:text-white/60",
+                )}
+                placeholder={`<h1>Hello {{name}},</h1>\n<p>Thank you for applying!</p>\n\nType {{ to see field suggestions...`}
+              />
+            </div>
 
             {/* Suggestion dropdown */}
             {suggestion && matchingFields.length > 0 && (
               <div
                 className="absolute z-50 min-w-40 overflow-hidden rounded-md border border-zinc-500 bg-popover shadow-lg"
                 style={{
-                  top: `${suggestionPos.top + 20}px`,
+                  top: `${suggestionPos.top + 85}px`,
                   left: `${suggestionPos.left}px`,
                 }}
               >
@@ -219,7 +245,7 @@ export default function Editor({
                 ))}
               </div>
             )}
-          </>
+          </div>
         ) : (
           <div className="relative rounded-md border border-zinc-500 overflow-hidden min-h-90">
             {value ? (

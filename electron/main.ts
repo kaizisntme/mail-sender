@@ -25,3 +25,4 @@ app.whenReady().then(createWindow);
 import "./api/smtp";
 import "./api/config";
 import "./api/file";
+import "./api/email";
