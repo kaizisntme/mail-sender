@@ -1,6 +1,7 @@
 interface Window {
-  electron: {
-    getVersion(): Promise<string>;
+  version: {
+    electron(): Promise<string>;
+    app(): Promise<string>;
   };
   api: {
     verifySMTP(_host, _port, _user, _pass): Promise<boolean>;

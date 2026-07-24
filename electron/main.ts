@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from "electron";
+import { app, BrowserWindow, ipcMain } from "electron";
 import path from "path";
 import dotenv from "dotenv";
 dotenv.config({ quiet: true });
@@ -17,7 +17,6 @@ function createWindow() {
     },
   });
   win.loadURL(`http://localhost:3000/`);
-  // win.webContents.openDevTools();
 }
 
 app.whenReady().then(createWindow);
@@ -26,3 +25,5 @@ import "./api/smtp";
 import "./api/config";
 import "./api/file";
 import "./api/email";
+
+ipcMain.handle("version:app", () => "1.0.0");

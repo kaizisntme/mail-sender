@@ -32,7 +32,7 @@ contextBridge.exposeInMainWorld("api", {
     const listener = (
       _: Electron.IpcRendererEvent,
       { log, email }: { log: LogData; email: string },
-    ) => callback({log, email});
+    ) => callback({ log, email });
     ipcRenderer.on("email:log", listener);
     return () => {
       ipcRenderer.removeListener("email:log", listener);
@@ -40,6 +40,7 @@ contextBridge.exposeInMainWorld("api", {
   },
 });
 
-contextBridge.exposeInMainWorld("electron", {
-  getVersion: async () => process.versions.electron,
+contextBridge.exposeInMainWorld("version", {
+  electron: async () => process.versions.electron,
+  app: async () => ipcRenderer.invoke("version:app"),
 });
