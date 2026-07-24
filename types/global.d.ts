@@ -29,4 +29,11 @@ interface Config {
 interface LogData {
   status: "ok" | "bad";
   message: string;
+  html: string;
 }
+
+interface Log extends LogData {
+  id: string;
+  to: string;
+  time: string;
+};

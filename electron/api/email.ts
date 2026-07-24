@@ -19,6 +19,7 @@ interface CSVData {
 interface LogData {
   status: "ok" | "bad";
   message: string;
+  html: string;
 }
 
 function csvToJSON(csv: CSVData) {
@@ -48,12 +49,14 @@ async function sendEmail(
     return {
       status: "ok",
       message: `Sent`,
+      html,
     };
   } catch (e) {
     console.error(e);
     return {
       status: "bad",
       message: e instanceof Error ? e.message : String(e),
+      html,
     };
   }
 }

@@ -17,6 +17,7 @@ interface CSVData {
 interface LogData {
   status: "ok" | "bad";
   message: string;
+  html: string;
 }
 
 contextBridge.exposeInMainWorld("api", {

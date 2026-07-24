@@ -40,6 +40,11 @@
       "name": "badge",
       "version": "latest",
       "installedAt": "2026-07-20T15:29:55.566Z"
+    },
+    {
+      "name": "dialog",
+      "version": "latest",
+      "installedAt": "2026-07-24T14:03:59.776Z"
     }
   ],
   "aliases": {

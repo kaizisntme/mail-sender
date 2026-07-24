@@ -14,10 +14,12 @@ import { User, SquarePen, Eye, Send } from "lucide-react";
 import Editor from "./Editor";
 import { useEffect, useState } from "react";
 import { Button } from "./modern-ui/button";
+import MailStatus from "./MailStatus";
 
 export default function Workspace({ data }: { data: CSVData | null }) {
   const [subject, setSubject] = useState("");
   const [html, setHTML] = useState("");
+  const [logs, setLogs] = useState<Log[]>([]);
   const previewData: Record<string, string> = {};
 
   if (data)
@@ -25,18 +27,22 @@ export default function Workspace({ data }: { data: CSVData | null }) {
       previewData[data.headers[idx]] = value;
     });
 
-  function handleLog({ log, email }: { log: LogData; email: string }) {
-    console.log(email, log);
-  }
-
   async function handleSend() {
+    setLogs([]);
     window.api.sendEmail(data, { subject, html }, await window.api.loadConfig());
   }
 
   useEffect(() => {
+    function handleLog({ log, email }: { log: LogData; email: string }) {
+      setLogs((logs) => [
+        ...logs,
+        { ...log, id: email, to: email, time: new Date().toLocaleString() },
+      ]);
+    }
+
     const unsubscribe = window.api.onEmailLog(handleLog);
     return unsubscribe;
-  }, []);
+  }, [logs]);
 
   return (
     <Tabs defaultValue="users" className="w-full">
@@ -123,7 +129,12 @@ export default function Workspace({ data }: { data: CSVData | null }) {
 
       <TabsContent value="send" className="p-4 border rounded-md mt-2 bg-zinc-900 border-zinc-700">
         <h3 className="text-lg font-medium">Send Emails</h3>
-        <Button onClick={handleSend}>Send</Button>
+        <div className="flex flex-col gap-4 mt-2">
+          <MailStatus logs={logs} />
+          <Button onClick={handleSend} className="bg-white w-full hover:bg-white/90 text-zinc-900">
+            Send all {data?.rows.length} emails
+          </Button>
+        </div>
       </TabsContent>
     </Tabs>
   );
